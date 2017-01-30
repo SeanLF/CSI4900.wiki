@@ -1,0 +1,1232 @@
+#LyX 2.2 created this file. For more info see http://www.lyx.org/
+\lyxformat 508
+\begin_document
+\begin_header
+\save_transient_properties true
+\origin unavailable
+\textclass llncs
+\use_default_options true
+\maintain_unincluded_children false
+\language english
+\language_package default
+\inputencoding auto
+\fontencoding global
+\font_roman "lmodern" "default"
+\font_sans "default" "default"
+\font_typewriter "default" "default"
+\font_math "auto" "auto"
+\font_default_family default
+\use_non_tex_fonts false
+\font_sc false
+\font_osf false
+\font_sf_scale 100 100
+\font_tt_scale 100 100
+\graphics default
+\default_output_format default
+\output_sync 0
+\bibtex_command default
+\index_command default
+\paperfontsize default
+\spacing single
+\use_hyperref false
+\papersize default
+\use_geometry false
+\use_package amsmath 1
+\use_package amssymb 1
+\use_package cancel 1
+\use_package esint 1
+\use_package mathdots 1
+\use_package mathtools 1
+\use_package mhchem 1
+\use_package stackrel 1
+\use_package stmaryrd 1
+\use_package undertilde 1
+\cite_engine basic
+\cite_engine_type default
+\biblio_style plain
+\use_bibtopic false
+\use_indices false
+\paperorientation portrait
+\suppress_date false
+\justification true
+\use_refstyle 1
+\index Index
+\shortcut idx
+\color #008000
+\end_index
+\secnumdepth 3
+\tocdepth 3
+\paragraph_separation indent
+\paragraph_indentation default
+\quotes_language english
+\papercolumns 1
+\papersides 1
+\paperpagestyle default
+\tracking_changes false
+\output_changes false
+\html_math_output 0
+\html_css_as_file 0
+\html_be_strict false
+\end_header
+
+\begin_body
+
+\begin_layout Title
+An Active Learning System for Text Classification
+\end_layout
+
+\begin_layout Author
+Sean Floyd, Mark Kasun, and Rayan Safieddine, 
+\begin_inset Foot
+status open
+
+\begin_layout Plain Layout
+Herna Viktor
+\end_layout
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Institute
+University of Ottawa, Ottawa, Canada
+\end_layout
+
+\begin_layout Abstract
+\begin_inset Quotes eld
+\end_inset
+
+The key idea behind active learning is that a machine learning algorithm
+ can achieve greater accuracy with fewer training labels if it is allowed
+ to choose the data from which it learns
+\begin_inset Quotes erd
+\end_inset
+
+ 
+\begin_inset CommandInset citation
+LatexCommand cite
+key "Settles2010"
+
+\end_inset
+
+.
+ However, implementations in this area of research are sparse.
+\end_layout
+
+\begin_layout Abstract
+In this paper, we will present the active learning system we implemented.
+ This system is geared towards text classification and is general enough
+ to classify different types of data.
+ Our system supports various types of active learning strategies; this paper
+ also provides an analysis of these strategies on our datasets.
+\end_layout
+
+\begin_layout Section
+Introduction
+\end_layout
+
+\begin_layout Standard
+Sources of interesting text documents are plenty, especially with the internet,
+ but they typically do not come with labels.
+ We wanted to make a system that would predict labels for documents while
+ requiring a domain expert to spend as little time as possible labelling
+ initial documents.
+ This system would be useful in many areas such as labelling email as spam,
+ or finding news articles about security breaches.
+\end_layout
+
+\begin_layout Standard
+A combination of supervised and semi-supervised learning techniques were
+ used to build our system.
+ More specifically, we leverage support vector machines and active learning
+ to build an efficient system for text classification.
+\end_layout
+
+\begin_layout Section
+Background and Related Work
+\end_layout
+
+\begin_layout Standard
+Our system is built from a combination of supervised and semi-supervised
+ learning techniques.
+ We use a linear support vector machine as our classifier and try out multiple
+ active learning strategies to provide accurate classification while requiring
+ an oracle to spend as little time as possible labelling documents.
+\end_layout
+
+\begin_layout Subsection
+Supervised Learning
+\end_layout
+
+\begin_layout Standard
+Supervised learning is the traditional method for building classifiers.
+ With supervised learning, all of the training data must be accompanied
+ by their labels.
+ The labels and the data are used to train a classifier which is then used
+ to predict the label of new instances fed into the system.
+ With traditional supervised learning, a large amount of labelled data is
+ required to initially train the classifier if you want accurate predictions.
+\end_layout
+
+\begin_layout Subsubsection
+Support Vector Machines (SVM).
+\end_layout
+
+\begin_layout Standard
+SVMs are a well-studied supervised learning technique.
+ SVMs attempt to find a hyperplane that separates the classes.
+ There are always infinitely many hyperplanes to choose from that separate
+ the classes but SVMs attempt to find a hyperplane that creates the widest
+ gap between the classes so that any new instances are likely to fall on
+ one side or the other, even if they exist closer to the hyperplane than
+ the items from the training set.
+ Training items that lie on the edge of the gap are used as support vectors
+ for finding the best hyperplane.
+ SVMs are useful for text classification as they are dimensionality-independent
+ 
+\begin_inset CommandInset citation
+LatexCommand cite
+key "Jin2012"
+
+\end_inset
+
+.
+ Text documents can have a significant number of features since each individual
+ word can be considered a feature and representing a document must consider
+ all the different words in the entire corpus of documents.
+ We specifically chose to use a linear SVM as non-linear SVMs have higher
+ generalization error when dealing with smaller pools of labelled data and
+ we're specifically dealing with small pools 
+\begin_inset CommandInset citation
+LatexCommand cite
+key "Jin2012"
+
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Subsection
+Semi-Supervised Learning
+\end_layout
+
+\begin_layout Standard
+Semi-supervised learning techniques try to generate accurate classifiers
+ with significantly less labelled data than normal supervised learning technique
+s.
+ These techniques include self-training, co-training, multi-view learning,
+ and active learning 
+\begin_inset CommandInset citation
+LatexCommand cite
+key "Settles2010"
+
+\end_inset
+
+.
+ Most of these techniques involve using the classifier or different models
+ to train itself and thus use less data.
+ Active learning is different in that it is a method for getting newly labelled
+ data.
+ The techniques are not mutually exclusive and an interesting area of research
+ is to attempt to combine the multiple techniques.
+\end_layout
+
+\begin_layout Subsubsection
+Active Learning.
+\end_layout
+
+\begin_layout Standard
+When building a classifier, labelled data is necessary.
+ Since most data does not come with labels, an expert (or oracle) is needed
+ to provide the initial training labels.
+ Labels and oracle time are both valuable when training classifiers.
+ The goal of active learning is to find items to be labelled that are more
+ useful to producing an accurate classifier so that the oracle can spend
+ significantly less time providing labels for training data.
+ Instead of labelling a lot of data initially, the system starts off with
+ a very small pool of labelled data.
+ A poor classifier is trained on this small pool and an item is taken from
+ the unlabelled pool that will help produce a better classifier if it were
+ labelled.
+ This item is given to an oracle to provide the correct label for it and
+ then it is added to the labelled training pool.
+ The classifier is then re-trained with the labelled data that includes
+ the newly added one.
+ This cycle repeats until the oracle is satisfied with the classifier that
+ has been produced or the classifier has completed a pre-set number of cycles.
+ With the right selection technique of items from the unlabelled pool, significa
+ntly less labelled data is needed to build an accurate classifier when compared
+ with traditional supervised learning techniques.
+\end_layout
+
+\begin_layout Subsection
+Active Learning Strategies
+\end_layout
+
+\begin_layout Standard
+For our project, we tested multiple active learning strategies for text
+ classification and compared their results.
+\end_layout
+
+\begin_layout Subsubsection
+Random Sampling.
+\end_layout
+
+\begin_layout Standard
+This strategy is employed to create a baseline for how a normal supervised
+ learning strategy would perform if it was given the same amount of labelled
+ data.
+ Ideally, this would be the worst method of active learning as any other
+ method that performed worse than random sampling would not be using an
+ effective selection technique for new labels.
+\end_layout
+
+\begin_layout Subsubsection
+Uncertainty Sampling.
+\end_layout
+
+\begin_layout Standard
+This strategy is the simplest and most commonly used 
+\begin_inset CommandInset citation
+LatexCommand cite
+key "Settles2010"
+
+\end_inset
+
+.
+ In our trials, it appeared to work extremely well for text classification
+ problems.
+ Uncertainty sampling simply asks the classifier for its predictions on
+ the unlabelled pool and its confidence in those predictions.
+ The item with the least confidence is then given to the oracle to provide
+ a label for it.
+ For support vector machines, unlabelled items that exist close to the current
+ hyperplane of the trained classifier are considered to have a low confidence
+ in their predicted label.
+ By finding the label for these items, the support vector machine is able
+ to create better support vectors and improve the accuracy of the classifier
+ significantly with each item.
+\end_layout
+
+\begin_layout Subsubsection
+Query By Committee (QBC).
+\end_layout
+
+\begin_layout Standard
+QBC is another active learning strategy that tries to find hard to classify
+ instances in the unlabelled pool.
+ Instead of asking one classifier about its confidence in predicting a label
+ for an item, QBC maintains a pool of trained classifiers that all try to
+ predict labels for items in the unlabelled pool and provide their confidence
+ in those predictions.
+ The item chosen from the unlabelled pool for the oracle to classify is
+ the item that the pool of classifiers disagree on the most.
+ In our system, we used multiple support vector machines that had different
+ learning rates so that they would come up with different predictions.
+ Further testing and tweaking could be done to find more optimal pools of
+ classifiers.
+\end_layout
+
+\begin_layout Subsubsection
+Active Learning by Learning.
+\end_layout
+
+\begin_layout Standard
+This strategy is a relatively new approach to active learning proposed by
+ Hsu and Lin 
+\begin_inset CommandInset citation
+LatexCommand cite
+key "Hsu2015"
+
+\end_inset
+
+.
+ A pool of active learning strategies is used instead of only one strategy.
+ During training, it learns which strategies are performing well on the
+ given dataset so it can focus on using the same ones more frequently in
+ the future.
+ This allows the same strategy to work on multiple different datasets without
+ selective tweaking.
+ In our system, we use a pool of different uncertainty strategies along
+ with a query by committee strategy.
+ Further testing would need to be done on different text classification
+ datasets to find a good general pool, but the pool we used performed quite
+ well on our test datasets.
+ 
+\end_layout
+
+\begin_layout Subsubsection
+QUerying Informative and Representative Examples (QUIRE)
+\end_layout
+
+\begin_layout Standard
+QUIRE is also a relatively recent active learning strategy that we attempted
+ to use in our project.
+ Both uncertainty sampling and query by committee try to find informative
+ items in the unlabelled pool, while QUIRE tries to find the best mix of
+ informativeness and representativeness of an item in the unlabelled pool.
+ Focusing only on informativeness does "not exploit the structure information
+ of the unlabelled data, leading to serious sample bias and consequently
+ undesirable performance for active learning" 
+\begin_inset CommandInset citation
+LatexCommand cite
+key "Huang2014"
+
+\end_inset
+
+.
+ Unfortunately, in our tests, QUIRE performed rather poorly (even worse
+ than random sampling).
+ Whether this is an indication that the algorithm is in general poor for
+ text classification or if there is an issue with the implementation requires
+ further research.
+\end_layout
+
+\begin_layout Section
+Methodology
+\end_layout
+
+\begin_layout Standard
+In this section we will cover the implementation details and the decisions
+ that led to them.
+\end_layout
+
+\begin_layout Subsection
+Underlying Technologies
+\end_layout
+
+\begin_layout Standard
+Python offers a plethora of third-party libraries, including machine learning
+ libraries, one of the very few active learning libraries, and a mature
+ web model-view-controller framework.
+ Due to the requirements of the active learning library, libact, we selected
+ scikit-learn as the machine learning library.
+ Together, the libact and scikit-learn libraries implement the work covered
+ in the previous section.
+ For these reasons, we chose Python to implement the backend of our system.
+\end_layout
+
+\begin_layout Subsubsection
+Django.
+\end_layout
+
+\begin_layout Standard
+Django is a Model-View-Controller web framework implemented in Python.
+ Our active learner is called and executed in the context of a web application.
+ The Oracle can view the documents index, view a specific document, import
+ data, label instances requested by the active learning process, and perform
+ many other tasks through a web interface that is served by Django.
+\end_layout
+
+\begin_layout Standard
+Our models interact with a SQLite database, which we selected for its simplicity
+ as it does not require a separate server.
+\end_layout
+
+\begin_layout Subsubsection
+scikit-learn.
+\end_layout
+
+\begin_layout Standard
+This library is one of the most popular machine learning libraries available.
+ It is generally considered low-level as it provides APIs that help developers
+ implement solutions to preprocess data, select a model, perform dimensionality
+ reduction, as well as classify, regress, and cluster data.
+\end_layout
+
+\begin_layout Subsubsection
+libact.
+\end_layout
+
+\begin_layout Standard
+This library supports pool-based active learning problems by implementing
+ active learning strategies.
+ libact provides a few basic classifiers by providing wrappers of scikit-learn
+ classifiers.
+\end_layout
+
+\begin_layout Standard
+We wrote our own wrappers for other scikit-learn classifiers that could
+ support text classification.
+\end_layout
+
+\begin_layout Subsubsection
+WebSockets.
+\end_layout
+
+\begin_layout Standard
+WebSockets is a communications protocol standardized in 2011 that provides
+ full-duplex communication channels over a single TCP connection.
+ In 2013, it was implemented in all major browsers.
+ We make use of WebSockets channels to provide a constant connection between
+ the client and the active-learner.
+ We use a free third-party service to provide the WebSockets connection.
+\end_layout
+
+\begin_layout Subsection
+System Overview
+\end_layout
+
+\begin_layout Standard
+Figure 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "fig:System-Overview"
+
+\end_inset
+
+ shows a high-level diagram of our system.
+ It presents various components and how they interact and communicate with
+ each other.
+ The Oracle uses their web browser to make HTTP requests to view HTML documents
+ and communicates with the active learner by using WebSocket channels through
+ the WebLabeler.
+ The HTTP server (Django) and the active learner both use Django's models
+ to request data from the database.
+\end_layout
+
+\begin_layout Standard
+\begin_inset Float figure
+wide false
+sideways false
+status open
+
+\begin_layout Plain Layout
+\begin_inset Graphics
+	filename /Users/sean/Desktop/Screen Shot 2016-12-11 at 13.29.36.png
+	lyxscale 20
+	scale 20
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Plain Layout
+\begin_inset Caption Standard
+
+\begin_layout Plain Layout
+System Overview
+\begin_inset CommandInset label
+LatexCommand label
+name "fig:System-Overview"
+
+\end_inset
+
+
+\end_layout
+
+\end_inset
+
+
+\end_layout
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Subsection
+Detailed View
+\end_layout
+
+\begin_layout Standard
+This subsection describes Figure 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "fig:System-Sequence-Diagram"
+
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+The Oracle initiates the learning process by sending an HTTP get request
+ to the server with the dataset ID that the Oracle wants to learn on.
+ Upon receiving the request, the server will immediately send a response
+ back to the Oracle.
+ It will then asynchronously call the learn function which will run in a
+ new thread.
+ The Oracle will start listening for events on two channels: 
+\begin_inset Quotes eld
+\end_inset
+
+pleaseLabel
+\begin_inset Quotes erd
+\end_inset
+
+ and 
+\begin_inset Quotes eld
+\end_inset
+
+showResults
+\begin_inset Quotes erd
+\end_inset
+
+.
+\end_layout
+
+\begin_layout Standard
+In this function, we retrieve the data relevant to the specified dataset.
+ In our case, the data retrieved is an array of strings.
+ We convert these strings into a TF-IDF sparse matrix with the row corresponding
+ to a document and a column corresponding to a word in the corpus of strings.
+\end_layout
+
+\begin_layout Standard
+After obtaining the TF-IDF sparse matrix, we use the holdout method to split
+ our data into training and testing sets.
+ The training set contains 70% of the original data while the testing set
+ contains the remaining 30%.
+ The training set is then modified in place to simulate a scarcity of labelled
+ instances to active learn on.
+\end_layout
+
+\begin_layout Standard
+We use a linear Support Vector Machine model as our classifier and train
+ it using the labelled instances in the modified training set.
+ In order to plot the quality of our classifier with respect to each instance
+ labelled by the Oracle, we make label predictions using the initially trained
+ model against the instances in our training set.
+ The label predictions are stored to later compute accuracy metrics.
+\end_layout
+
+\begin_layout Standard
+Given a number of instances to label, for example 20, we iterate through
+ a loop and do the following:
+\end_layout
+
+\begin_layout Enumerate
+Query the active learner for an unlabelled training instance
+\end_layout
+
+\begin_layout Enumerate
+Request the Oracle to label the instance through the WebLabeler.
+\end_layout
+
+\begin_deeper
+\begin_layout Enumerate
+The WebLabeler sends the URL of the instance to label on a WebSocket channel
+ (
+\begin_inset Quotes eld
+\end_inset
+
+pleaseLabel
+\begin_inset Quotes erd
+\end_inset
+
+).
+\end_layout
+
+\begin_layout Enumerate
+Listen for a response on a different WebSocket channel (
+\begin_inset Quotes eld
+\end_inset
+
+labelled
+\begin_inset Quotes erd
+\end_inset
+
+) and setup a callback to release a semaphore currently blocking execution.
+\end_layout
+
+\begin_layout Enumerate
+The Oracle obtains the label request and fetches the instance over an HTTP
+ get request.
+\end_layout
+
+\begin_layout Enumerate
+The Oracle selects a label and sends it over the 
+\begin_inset Quotes eld
+\end_inset
+
+labelled
+\begin_inset Quotes erd
+\end_inset
+
+ channel.
+\end_layout
+
+\begin_layout Enumerate
+The WebLabeler returns the label.
+\end_layout
+
+\end_deeper
+\begin_layout Enumerate
+The instance requested is updated in the training set with the label obtained
+ from the Oracle.
+\end_layout
+
+\begin_layout Enumerate
+The linear SVM model is retrained against the updated training set
+\end_layout
+
+\begin_layout Enumerate
+The model is used to make label predictions against the testing set to see
+ how the active leaning iteration did
+\end_layout
+
+\begin_layout Standard
+After a set number of iterations, we compare the set of label predictions
+ with the true labels from the test set to compute the final results.
+ The final results are comprised of the confusion matrix obtained after
+ the last active learning iteration as well as the precision, recall, and
+ F-Measure for each class before active learning and after each active learning
+ iteration.
+ For each class, we display a graph showing the contribution of each instance
+ labelled by the Oracle towards the quality of the trained classifier.
+ Figure 
+\begin_inset CommandInset ref
+LatexCommand ref
+reference "fig:Active-Learning-results"
+
+\end_inset
+
+ shows the results when running the algorithm explained above for a dataset
+ comprised of 1075 instances, starting with 4 instances labelled before
+ the active learning process begins.
+\end_layout
+
+\begin_layout Standard
+\begin_inset Float figure
+wide false
+sideways false
+status open
+
+\begin_layout Plain Layout
+\begin_inset Graphics
+	filename /Users/sean/Desktop/Sequence Diagram.png
+	lyxscale 25
+	scale 25
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Plain Layout
+\begin_inset Caption Standard
+
+\begin_layout Plain Layout
+System Sequence Diagram
+\begin_inset CommandInset label
+LatexCommand label
+name "fig:System-Sequence-Diagram"
+
+\end_inset
+
+
+\end_layout
+
+\end_inset
+
+
+\end_layout
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+\begin_inset Float figure
+wide false
+sideways false
+status open
+
+\begin_layout Plain Layout
+\begin_inset Graphics
+	filename /Users/sean/Desktop/active-learning-results.png
+	lyxscale 50
+	scale 50
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Plain Layout
+\begin_inset Caption Standard
+
+\begin_layout Plain Layout
+Active Learning results
+\begin_inset CommandInset label
+LatexCommand label
+name "fig:Active-Learning-results"
+
+\end_inset
+
+
+\end_layout
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Section
+Experimental Design
+\end_layout
+
+\begin_layout Subsection
+Experimental Data
+\end_layout
+
+\begin_layout Standard
+Our system was tested using two different datasets.
+ The first set is based on real-world data, obtained through the Bing News
+ API.
+ We fetched articles both related to data breaches and articles completely
+ unrelated to data breaches.
+ We labelled the articles based on the query term used and from this we
+ tried to see if our system could correctly classify the articles.
+ 
+\end_layout
+
+\begin_layout Standard
+The second dataset we used is a well-studied classification dataset called
+ the 4-University Dataset.
+ In this dataset we try to correctly classify web pages related to course
+ websites.
+ The dataset is noisy and contains a class imbalance, making it a good test
+ set because it poses a challenge for our classification system.
+\end_layout
+
+\begin_layout Subsection
+Preprocessing
+\end_layout
+
+\begin_layout Standard
+We preprocess the data in several ways to make it easier to work with.
+ We extract the meaningful data and store the processed data in our database.
+ Before using our data to learn, we transform it into a TF-IDF matrix.
+ This matrix contains about 40,000 features in the 4-University dataset.
+\end_layout
+
+\begin_layout Subsubsection
+Text Extraction.
+\end_layout
+
+\begin_layout Standard
+Depending on the source of our data, we employ different preprocessing steps:
+\end_layout
+
+\begin_layout Description
+newspaper3k is a library that allows us to fetch HTML documents and automaticall
+y extract the article text from it.
+\end_layout
+
+\begin_layout Description
+BeautifulSoup is another library we used.
+ It allows us to easily extract data from HTML and XML files using predefined
+ methods to navigate through the various markup tags.
+ This facilitates extracting relevant text and titles.
+\end_layout
+
+\begin_layout Subsubsection
+Feature Extraction.
+\end_layout
+
+\begin_layout Standard
+In our system, we represented the data using term frequency divided by inverse
+ document frequency (or TF-IDF).
+\end_layout
+
+\begin_layout Standard
+The first task once the data has been retrieved and before classification
+ can begin is how to represent the data to the system.
+ Most methods involve storing a document as a vector indicating which words
+ are present compared to all the words in all the documents.
+ The vector can simply be boolean values representing whether the word is
+ present, or integer values representing the number of times of times it
+ is present.
+ The vector stores the count of a word in a document divided by the count
+ in all the documents.
+ This method attributes more weight to words that are frequent in fewer
+ documents.
+\end_layout
+
+\begin_layout Standard
+While counting the term frequencies, we exclude any stop words, which are
+ words that do not provide any important information; usually the most common
+ in a language (the, and, such, any...)
+\end_layout
+
+\begin_layout Section
+Experimental Results
+\end_layout
+
+\begin_layout Standard
+After running numerous tests, we attained the following results for the
+ 4-University Dataset.
+ We validated the results using K-fold cross validation (10 folds in this
+ case).
+ For testing, we started off with 5 labelled instances and performed 20
+ queries on the data.
+ From the results we further determined the mean accuracy and f-score in
+ order to perform a comparison of the different strategies.
+ The accuracies are very high with the exception of random sampling.
+ However, random sampling still seems to do fairly well.
+ For this reason, we decided to also take a look at the f-score.
+ Doing this emphasized the fact that random sampling is an unstable algorithm
+ and although it may have a fairly high accuracy it isn’t indicative of
+ a good strategy.
+ In the case of a largely imbalanced dataset, if everything is labelled
+ as the majority label then the accuracy may be high but that doesn’t mean
+ the learning strategy is guaranteed to perform well.
+\end_layout
+
+\begin_layout Standard
+Overall, all the learning strategies, except random sampling, seem to provide
+ us with good results.
+ However, uncertainty sampling seems to be the best strategy from our test
+ results and is consistent with the lowest standard deviations.
+\end_layout
+
+\begin_layout Standard
+\begin_inset Float table
+wide false
+sideways false
+status open
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\begin_layout Plain Layout
+\begin_inset Tabular
+<lyxtabular version="3" rows="5" columns="5">
+<features tabularvalignment="middle">
+<column alignment="center" valignment="top">
+<column alignment="center" valignment="top">
+<column alignment="center" valignment="top">
+<column alignment="center" valignment="top">
+<column alignment="center" valignment="top">
+<row>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Strategy
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Accuracy
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Standard Deviation
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+F-Score
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Standard Deviation
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Meta-Learning
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+90.0%
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+3.6%
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+85.7%
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+3.1%
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Query by Committee
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+89.6%
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+3.2%
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+83.3%
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+3.5%
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Uncertainty Sampling
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+91.3%
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+3.0%
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+87.9%
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+2.5%
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Random Sampling
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+80.6%
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+1.4%
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+58.9%
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+8.6%
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\begin_inset Caption Standard
+
+\begin_layout Plain Layout
+Accuracy and F-Score for active learning Strategies (5 randomly, 20 active-learn
+ed labelled instances)
+\end_layout
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Plain Layout
+
+\end_layout
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Section
+Conclusion
+\end_layout
+
+\begin_layout Subsection
+Conclusion
+\end_layout
+
+\begin_layout Standard
+In conclusion, the system developed was made to be intuitive and with high
+ performance.
+ In an experiment against a supervised SVM the system achieved an accuracy
+ of 91% when fewer than 2.5% of the instances were labelled whereas the SVM
+ achieved an accuracy of only 96%.
+ Looking at the f-score of our system in comparison to the supervised SVM,
+ we achieved an f-score of 87.9%, 2.9% higher than the supervised SVM (at
+ 85%).
+ Both results were validated using 10-fold cross validation.
+ Even with the current system, there is still a lot that can be done to
+ enhance the system.
+\end_layout
+
+\begin_layout Subsection
+Future Work
+\end_layout
+
+\begin_layout Standard
+Some of the improvements we hope to implement in the future include parallel
+ cross validation, for increased performance, or an ensemble method in place
+ of our classifier, for more accurate results.
+ Other improvements include multi-view learning on the text and title, incorpora
+ting live-updating results, and experimenting with other active learning
+ strategies in the meta-learner.
+ In addition, we would like to add the ability for users to import different
+ file types into the system.
+ This would allow us to incorporate more datasets into our testing in order
+ to evaluate the generality of our approach.
+ There are still many more enhancements to look at as we have just scratched
+ the surface of machine learning.
+ However, this system provides a starting point for those interested in
+ the field.
+\end_layout
+
+\begin_layout Standard
+\begin_inset CommandInset bibtex
+LatexCommand bibtex
+bibfiles "report"
+options "bibtotoc,acm"
+
+\end_inset
+
+
+\end_layout
+
+\end_body
+\end_document

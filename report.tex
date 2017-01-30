@@ -1,0 +1,479 @@
+%% LyX 2.2.2 created this file.  For more info, see http://www.lyx.org/.
+%% Do not edit unless you really know what you are doing.
+\documentclass[english]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage[latin9]{inputenc}
+\usepackage{graphicx}
+
+\makeatletter
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% LyX specific LaTeX commands.
+%% Because html converters don't know tabularnewline
+\providecommand{\tabularnewline}{\\}
+%% A simple dot to overcome graphicx limitations
+\newcommand{\lyxdot}{.}
+
+
+\makeatother
+
+\usepackage{babel}
+\begin{document}
+
+\title{An Active Learning System for Text Classification}
+
+\author{Sean Floyd, Mark Kasun, and Rayan Safieddine, \thanks{Herna Viktor}}
+
+\institute{University of Ottawa, Ottawa, Canada}
+\maketitle
+\begin{abstract}
+``The key idea behind active learning is that a machine learning
+algorithm can achieve greater accuracy with fewer training labels
+if it is allowed to choose the data from which it learns.''\cite{key-0}.
+However, implementations of this area of research are sparse.
+
+In this paper, we will present the active learning system we implemented.
+This system is geared towards text classification and is general enough
+to classify different types data. Our system supports various types
+of active learning strategies this paper also provides an analysis
+of these strategies on our datasets.
+\end{abstract}
+
+
+\section{Introduction}
+
+Sources of interesting text documents are plenty, especially with
+the internet, but they typically do not come with labels. We wanted
+to make a system that would predict labels for documents while requiring
+a domain expert to spend as little time as possible labeling initial
+documents. This system would be useful in many areas such as labeling
+email as spam, or finding news articles about security breaches.
+
+Our system is built from a combination of supervised and semi-supervised
+learning techniques. More specifically, we leverage support vector
+machines and active learning to build an efficient system for text
+classification.
+
+\section{Background and Related Work}
+
+Our system is built from a combination of supervised and semi-supervised
+learning techniques. We use a linear support vector machine as our
+classifier and try out multiple active learning strategies to provide
+accurate classification while requiring an oracle to spend as little
+time as possible labelling documents.
+
+\subsection{Supervised Learning}
+
+Supervised learning is the traditional method for building classifiers.
+With supervised learning, all of the training data must be accompanied
+by their labels. The labels and the data are used to train a classifier
+which is then used to predict the label of new instances fed into
+the system. With traditional supervised learning, a large number amount
+of labelled data is required to initially train the classifier if
+you want accurate predictions.
+
+\subsubsection{Support vector machines}
+
+SVMs are a well-studied supervised learning technique. SVMs attempt
+to find a hyperplane that separate the classes. There are always infinitely
+many hyperplanes to choose from that would separate the classes but
+SVMs attempt to find a hyperplane that creates the widest gap between
+the classes so that any new instances are likely to fall on one side
+of the other, even if they exist closer to the hyperplane than the
+items from the training set. Training items that lie on the edge of
+the gap are used as support vectors for finding the best hyperplane.
+SVMs are useful for text classification as they are dimensionality
+independent\cite{key-1}. Text documents can have a significant number
+of features since each individual word can be considered a feature,
+and representing a document must consider all the different words
+in the entire corpus of documents.
+
+\subsection{Semi Supervised Learning}
+
+Semi-supervised learning techniques try to generate accurate classifiers
+with significantly less labelled data than normal supervised learning
+techniques. These techniques include self-training, co-training, multi-view
+learning, and active learning\cite{key-2}. Most of these techniques
+involve using the classifier or different models to train itself and
+thus use less data. active learning is different in that it is a method
+for getting newly labelled data. The techniques are not mutually exclusive
+and an interesting area of research is to attempt to combine the multiple
+techniques.
+
+\subsubsection{Active Learning}
+
+When building a classifier, labelled data is necessary. Since most
+data does not come with labels, an expert (or oracle) is needed to
+provide the initial training labels. Thus both labels and oracle time
+are valuable. The goal of active learning is to find items to be labelled
+that are more useful to producing an accurate classifier so that the
+oracle can spend significantly less time providing labels for training
+data. Instead of labelling a lot of data initially, the system starts
+off with a very small pool of labelled data. A poor classifier is
+trained on this small pool and an item is taken from the unlabelled
+pool that will help produce a better classifier if it were labelled.
+This item is given to an oracle to provide the correct label for and
+it is added to the labelled training pool. The classifier is then
+re-trained with the labelled data that includes the newly added one.
+This cycle repeats until the oracle is satisfied with the classifier
+that has been produced or for a pre-set number of cycles. With the
+right selection technique of items from the unlabelled pool, significantly
+less labelled data is needed to build an accurate classifier when
+compared with traditional supervised learning techniques.
+
+\subsection{Active Learning Strategies}
+
+For our project, we tested multiple active learning strategies for
+text classification and compared their results.
+
+\subsubsection{Random Sampling}
+
+We used random sampling to create a base line for how a normal supervised
+learning strategy would perform if it was given the same amount of
+labelled data. Ideally, this would be the worst method of active learning
+as any other method that performed worse than random sampling would
+not be using an effective selection technique for new labels.
+
+\subsubsection{Uncertainty Sampling}
+
+This is the simplest and most commonly used active learning strategy\cite{key-3}.
+In our trials it appeared work extremely well for text classification
+problems. Uncertainty sampling simply asks the classifier for it's
+predictions on the unlabelled pool and it's confidence in those predictions.
+The item with the least confidence is then given to the oracle to
+provide a label for. For support vector machines, unlabelled items
+that exist close to the current hyperplane of the trained classifier
+are considered to have a low confidence in their predicted label.
+By finding the label for these items, the support vector machine is
+able to create better support vectors and improve the accuracy of
+the classifier significantly with each item.
+
+\subsection{Query By Committee}
+
+Query by Committee (QBC) is another active learning strategy that
+tries to find hard to classify instances in the unlabelled pool. Instead
+of asking one classifier about it's confidence in predicting a label
+for an item, QBC maintains a pool of trained classifiers that all
+try to predict labels for items in the unlabelled pool and provide
+their confidence in those predictions. The item chosen from the unlabelled
+pool for the oracle to classify is the item that the pool of classifiers
+disagree on the most. In our system, we used multiple support vector
+machines that had different learning rates so that they would come
+up with different predictions. Further testing and tweaking could
+be done to find more optimal pools of classifiers.
+
+\subsection{Active Learning By Learning}
+
+Active learning by learning is a relatively new approach to active
+learning proposed by Hsu and Lin. A pool of active learning strategies
+is used instead of only one strategy. During training, it learns which
+strategies are performing well on the given data set so it can focus
+on using the same ones more frequently in the future. This allows
+the same strategy to work on multiple different data sets without
+selective tweaking. In our system, we use a pool of different uncertainty
+strategies along with a query by committee strategy. Further testing
+would need to be done on different text classification data sets to
+find a good general pool, but the pool we used performed quite well
+on our test data sets. 
+
+\subsubsection{QUerying Informative and Representative Examples (QUIRE)}
+
+QUIRE is also a relatively recent active learning strategy that we
+attempted to use in our project. Both uncertainty sampling and query
+by committee try to find informative items in the unlabelled pool,
+while QUIRE tries to find the best mix of informativeness and representativeness
+of an item in the unlabelled pool. Focusing only on informativeness
+does \textquotedbl{}not exploit the structure information of the unlabeled
+data, leading to serious sample bias and consequently undesirable
+performance for active learning\textquotedbl{}\cite{key-4}. Unfortunately,
+in our tests, QUIRE performed rather poorly (even worse than random
+sampling). Whether this is an indication that the algorithm is in
+general poor for text classification or if there is an issue with
+the implementation requires further research.
+
+\section{Methodology}
+
+In this section we will cover the implementation details and the decisions
+that led to them.
+
+\subsection{Underlying Technologies}
+
+Python offers a plethora of third party libraries, including machine
+learning libraries, one of the very few active-learning libraries,
+and a mature web model-view-controller framework. Due to the requirements
+of the active-learning library libact, we selected scikit-learn as
+the machine learning library. Together, the libact and scikit-learn
+libraries implement the work covered in the previous section. For
+these reasons, we chose Python to implement the backend of our system.
+
+\subsubsection{Django}
+
+is a Model-View-Controller web framework implemented in Python. Our
+active learner is called and executed in the context of a web application.
+The Oracle can view the documents index, view a specific document,
+import data, label instances requested by the active learning process
+and many other tasks through a web interface that is served by Django.
+
+Our models interact with a SQLite database, which we selected for
+its simplicity as it does not require a separate server.
+
+\subsubsection{scikit-learn}
+
+is one of the most popular machine learning libraries available. It
+is generally considered low-level as it provides APIs that help developers
+implement solutions to preprocess data, select a model, perform dimensionality
+reduction, as well as classify, regress, and cluster data.
+
+\subsubsection{Libact}
+
+supports pool-based active learning problems by implementing active-learning
+strategies. Libact provides a few basic classifiers by providing wrappers
+of scikit-learn classifiers.
+
+We wrote our own wrappers for other scikit-learn classifiers that
+could support text classification.
+
+\subsubsection{WebSockets}
+
+is a communications protocol standardized in 2011 that provides full-duplex
+communication channels over a single TCP connection. In 2013, it was
+implemented in all major browsers. We make use of WebSockets channels
+to provide a constant connection between the client and the active-learner.
+We use a free third-party service to provide the WebSockets connection.
+
+\subsection{System Overview}
+
+Figure \ref{fig:System-Overview} shows a high level diagram of our
+system. It presents various components and how they interact and communicate
+with each other. The Oracle uses their web browser to make HTTP requests
+to view HTML documents, and communicates with the active learner by
+using WebSocket channels through the WebLabeler. The HTTP server (Django)
+and the active learner both use Django's models to request data from
+the database.
+
+\begin{figure}
+\includegraphics[scale=0.2]{\string"/Users/sean/Desktop/Screen Shot 2016-12-11 at 13.29.36\string".eps}
+
+\caption{System Overview\label{fig:System-Overview}}
+\end{figure}
+
+
+\subsection{Detailed View}
+
+This subsection describes figure \ref{fig:System-Sequence-Diagram}.
+
+The Oracle initiates the learning process by sending an HTTP get request
+to the server with the dataset ID that the Oracle wants to learn on.
+Upon receiving the request, the server will immediately send a response
+back to the Oracle. It will then asynchronously call the learn function
+which will run in a new thread. The Oracle will start listening for
+events on two channels: ``pleaseLabel'' and ``showResults.
+
+In this function, we retrieve the data relevant to the specified dataset.
+In our case, the data retrieved is an array of strings. We convert
+these strings into a TF-IDF sparse matrix with the row corresponding
+to a document and a column corresponding to a word in the corpus of
+strings.
+
+After obtaining the TF-IDF sparse matrix, we use the holdout method
+to split our data into training and testing sets. The training set
+contains 70\% of the original data while the testing set contains
+30\%. The training set is then modified in place to simulate a scarcity
+of labeled instances to active learn on.
+
+We use a linear Support Vector Machine model as our classifier and
+train it using the labeled instances in the modified training set.
+In order to plot the quality of our classifier with respect to each
+instance labeled by the Oracle, we make label predictions using the
+initially trained model against the instances in our training set.
+The label predictions are stored to later compute accuracy metrics.
+
+Given a number of instances to label, for example 20, we iterate through
+a loop and do the following:
+\begin{enumerate}
+\item Query the active learner for an unlabelled training instance
+\item Request the Oracle to label the instance through the WebLabeler.
+\begin{enumerate}
+\item The WebLabeler sends the URL of the instance to label on a WebSocket
+channel (``pleaseLabel'')
+\item Listen for a response on a difference WebSocket channel (``labeled'')
+and setup a callback to release a semaphore currently blocking execution.
+\item The Oracle obtains the label request and fetches the instance over
+an HTTP get request.
+\item The Oracle selects a label and sends it over the ``labeled'' channel.
+\item The WebLabeler returns the label
+\end{enumerate}
+\item The instance requested is updated in the training set with the label
+obtained from the Oracle.
+\item The linear SVM model is retrained against the updated training set
+\item The model is used make label predictions against the testing set to
+see how the active leaning iteration did
+\end{enumerate}
+After a set number of iterations, we compare the set of label predictions
+with the true labels from the test set to compute the final results.
+The final results comprise of the confusion matrix obtained after
+the last active learning iteration as well as the precision, recall,
+and F-Measure for each class before active learning and after each
+active learning iteration. For each class, we display a graph showing
+the contribution of each instance labeled by the Oracle towards the
+quality of the trained classifier. Figure \ref{fig:Active-Learning-results}
+shows the results when running the algorithm explained above for a
+dataset comprising of 1075 instances, starting with 4 instances labeled
+before the active learning process begins.
+
+\begin{figure}
+\includegraphics[scale=0.25]{\string"/Users/sean/Desktop/Sequence Diagram\string".eps}
+
+\caption{System Sequence Diagram\label{fig:System-Sequence-Diagram}}
+\end{figure}
+
+\begin{figure}
+\includegraphics[scale=0.5]{/Users/sean/Desktop/active-learning-results}
+
+\caption{Active Learning results\label{fig:Active-Learning-results}}
+
+\end{figure}
+
+
+\section{Experimental Design}
+
+\subsection{Experimental Data}
+
+Our system was tested using two different datasets. The first set
+is based on real world data, obtained through the Bing News API. We
+fetched articles both related to data breaches and articles completely
+unrelated to data breaches. We labeled the articles based on the query
+term used and from this we tried to see if our system could correctly
+classify the articles. 
+
+The second datased we used is a well-studied classification dataset
+called the 4-University Dataset. In this dataset we try to correctly
+classify web pages related to course websites. The dataset is noisy
+with class imbalanced making it a good test set because it poses a
+challenge for our classification system.
+
+\subsection{Pre-Processing}
+
+We pre-process the data in several ways to make it easier to work
+with. We extract the meaningful data and store the processed data
+in our database. Before using our data to learn, we transform it into
+a TF-IDF matrix. This matrix contains about 40 000 features in the
+4-University dataset.
+
+\subsubsection{Text Extraction}
+
+Depending on the source of our data, we employ differing pre-processing
+steps:
+\begin{description}
+\item [{newspaper3k}] is a library that allows us to fetch HTML documents
+and automatically extract the article text from it.
+\item [{BeautifulSoup}] is another library. It allows us to easily extract
+data from HTML and XML files using pre-defined methods to navigate
+through the various markup tags. This makes it easy to extract relevant
+text and titles.
+\end{description}
+
+\subsubsection{Feature Extraction}
+
+The following approaches are employed when extracting features from
+the text:
+
+TF-IDF The first task once the data has been retrieved and before
+classification can begin is how to represent the data to the system.
+Most methods involve storing a document as a vector indicating which
+words are present compared to all the words in all the documents.
+The vector can simply be boolean values representing whether the word
+is present or the number of times it is present. For our system, we
+represented the data using term frequency divided by inverse document
+frequency (or TF-IDF). The vector stores the count of a word in a
+document divided by the count in all the documents. This method attributes
+more weight to words that are frequent in fewer documents.
+
+While counting the term frequencies, we exclude any stop words, which
+are words that do not provide any important information; usually the
+most common in a language (the, and, such, any...)
+
+\section{Experimental Results}
+
+After running numerous tests, we attained the following results for
+the 4-University Dataset. We validated the results using K-fold cross
+validation (10 folds in this case). For testing, we started off with
+5 labeled instances and performed 20 queries on the data. From the
+results we further determined the mean accuracy and f-score in order
+to perform a comparison of the different strategies. As you will notice,
+the accuracies are very high with the exception of Random Sampling.
+However, Random Sampling still seems to do fairly well. For this reason,
+we decided to also take a look at the f-score. Doing this emphasized
+the fact that Random Sampling is an unstable algorithm and although
+it may have a fairly high accuracy it isn\textquoteright t indicative
+of a good strategy. In the case of a largely imbalanced dataset if
+everything is labeled as the majority label then the accuracy may
+be high but that doesn\textquoteright t mean the learning strategy
+is guaranteed to perform well.
+
+Overall, all the learning strategies, except Random Sampling, seem
+to provide us with good results. However, Uncertainty Sampling seems
+to be the best strategy from our test results and is consistent with
+the lowest standard deviations.
+
+\begin{table}
+
+\begin{tabular}{|c|c|c|c|c|}
+\hline 
+Strategy & Accuracy & Standard Deviation & F-Score & Standard Deviation\tabularnewline
+\hline 
+\hline 
+Meta-Learning & 90.0\% & 3.6\% & 85.7\% & 3.1\%\tabularnewline
+\hline 
+Query by Committee & 89.6\% & 3.2\% & 83.3\% & 3.5\%\tabularnewline
+\hline 
+Uncertainty Sampling & 91.3\% & 3.0\% & 87.9\% & 2.5\%\tabularnewline
+\hline 
+Random Sampling & 80.6\% & 1.4\% & 58.9\% & 8.6\%\tabularnewline
+\hline 
+\end{tabular}\caption{Accuracy and F-Score for Active-Learning Strategies (5 randomly, 20
+active-learned labeled instances)}
+
+\end{table}
+
+
+\section{Summary and Conclusions}
+
+\subsection{Conclusion}
+
+In conclusion, the system developed was made to be intuitive and with
+high performance. In an experiment against a supervised SVM the system
+achieved an accuracy of 91\% when fewer than 2.5\% of the instances
+were labeled whereas the SVM achieved an accuracy of only 96\%. Both
+results were validated using 10-fold cross validation. Even with the
+current system, there is still a lot that can be done to enhance the
+system.
+
+\subsection{Future Work}
+
+Some of the improvements we hope to implement in the future are parallel
+cross validation, for increased performance, or using an ensemble
+method in place of our classifier, in hopes of achieving more accurate
+results. Other improvements include multi-view learning on the text
+and title, incorporating live-updating results, and experimenting
+with other active learning strategies in the meta-learner. In addition,
+we\textquoteright d like to add the ability for users to import different
+file types into the system. This would allow us to incorporate more
+datasets into our testing in order to evaluate the generality of our
+approach. There are still many more enhancements to look at as we
+have just scratched the surface of machine learning. However, this
+system provides a starting point for those interested in the field.
+\begin{thebibliography}{1}
+\bibitem{key-0}Active Learning Literature Survey, Abstract
+
+\bibitem{key-1}Dimensionality Dependent PAC-Bayes Margin Bound, P.
+1
+
+\bibitem{key-2}Active Learning Literature Survey, P. 44-45
+
+\bibitem{key-3}Active Learning Literature Survey, P. 12
+
+\bibitem{key-4}Active Learning by Querying Informative and Representative
+Examples, p. 1
+\end{thebibliography}
+
+\end{document}
